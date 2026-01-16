@@ -81,47 +81,6 @@ class Student(models.Model):
         return f"{self.first_name} {self.last_name}"
 
 
-class Photo(models.Model):
-    """Photo d'un élève ou d'une classe"""
-    title = models.CharField(max_length=200, verbose_name='Titre')
-    description = models.TextField(blank=True, verbose_name='Description')
-    image = models.ImageField(
-        upload_to='photos/%Y/%m/%d/',
-        validators=[FileExtensionValidator(allowed_extensions=['jpg', 'jpeg', 'png', 'gif'])],
-        verbose_name='Image'
-    )
-    uploaded_by = models.ForeignKey(
-        User,
-        on_delete=models.CASCADE,
-        limit_choices_to={'profile__role': 'teacher'},
-        related_name='uploaded_photos',
-        verbose_name='Uploadé par'
-    )
-    students = models.ManyToManyField(
-        Student,
-        related_name='photos',
-        blank=True,
-        verbose_name='Élèves concernés'
-    )
-    class_photo = models.ForeignKey(
-        Class,
-        on_delete=models.CASCADE,
-        related_name='photos',
-        null=True,
-        blank=True,
-        verbose_name='Classe'
-    )
-    created_at = models.DateTimeField(auto_now_add=True)
-    
-    class Meta:
-        verbose_name = 'Photo'
-        verbose_name_plural = 'Photos'
-        ordering = ['-created_at']
-    
-    def __str__(self):
-        return self.title
-
-
 class Discussion(models.Model):
     """Discussion privée entre enseignants et parents"""
     title = models.CharField(max_length=200, verbose_name='Titre')
@@ -230,32 +189,6 @@ def create_class_channel(sender, instance, created, **kwargs):
 class Message(models.Model):
     """Message dans une discussion ou un canal"""
     content = models.TextField(verbose_name='Contenu')
-    image = models.ImageField(upload_to='message_images/', blank=True, null=True)
-    
-    # author = models.ForeignKey(
-    #     User,
-    #     on_delete=models.CASCADE,
-    #     related_name='messages',
-    #     verbose_name='Auteur'
-    # )
-    # discussion = models.ForeignKey(
-    #     Discussion,
-    #     on_delete=models.CASCADE,
-    #     related_name='messages',
-    #     null=True,
-    #     blank=True,
-    #     verbose_name='Discussion'
-    # )
-    # channel = models.ForeignKey(
-    #     Channel,
-    #     on_delete=models.CASCADE,
-    #     related_name='messages',
-    #     null=True,
-    #     blank=True,
-    #     verbose_name='Canal'
-    # )
-    # created_at = models.DateTimeField(auto_now_add=True)
-
     author = models.ForeignKey(User, on_delete=models.CASCADE, related_name='messages')
     discussion = models.ForeignKey(Discussion, on_delete=models.CASCADE, related_name='messages', null=True, blank=True)
     channel = models.ForeignKey(Channel, on_delete=models.CASCADE, related_name='messages', null=True, blank=True)
@@ -270,12 +203,6 @@ class Message(models.Model):
     def __str__(self):
         return f"Message de {self.author.username} - {self.created_at.strftime('%Y-%m-%d %H:%M')}"
     
-    # def clean(self):
-    #     from django.core.exceptions import ValidationError
-    #     if not self.discussion and not self.channel:
-    #         raise ValidationError('Un message doit être associé à une discussion ou un canal.')
-    #     if self.discussion and self.channel:
-    #         raise ValidationError('Un message ne peut pas être associé à la fois à une discussion et un canal.')
 
 class MessageImage(models.Model):
     message = models.ForeignKey(Message, on_delete=models.CASCADE, related_name='images')

@@ -1,34 +1,6 @@
 from django import forms
 from django.contrib.auth.models import User
-from .models import Photo, Discussion, Message, Student, Class, Profile
-
-
-class PhotoForm(forms.ModelForm):
-    class Meta:
-        model = Photo
-        fields = ['title', 'description', 'image', 'students', 'class_photo']
-        widgets = {
-            'title': forms.TextInput(attrs={'class': 'form-control'}),
-            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 4}),
-            'image': forms.FileInput(attrs={'class': 'form-control', 'accept': 'image/*'}),
-            'students': forms.SelectMultiple(attrs={'class': 'form-control'}),
-            'class_photo': forms.Select(attrs={'class': 'form-control'}),
-        }
-    
-    def __init__(self, *args, **kwargs):
-        user = kwargs.pop('user', None)
-        super().__init__(*args, **kwargs)
-        
-        if user:
-            # Limiter les classes aux classes enseignées par l'utilisateur
-            self.fields['class_photo'].queryset = Class.objects.filter(teacher=user)
-            # Limiter les élèves aux classes enseignées
-            classes = Class.objects.filter(teacher=user)
-            self.fields['students'].queryset = Student.objects.filter(class_student__in=classes)
-            
-            # Rendre les champs optionnels
-            self.fields['students'].required = False
-            self.fields['class_photo'].required = False
+from .models import Discussion, Message, Student, Class, Profile
 
 
 class DiscussionForm(forms.ModelForm):

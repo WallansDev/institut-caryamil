@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.models import User
-from .models import Profile, Class, Student, Photo, Discussion, Channel, Message, MessageImage
+from .models import Profile, Class, Student, Discussion, Channel, Message, MessageImage
 
 
 @admin.register(Profile)
@@ -24,15 +24,6 @@ class StudentAdmin(admin.ModelAdmin):
     list_filter = ('class_student', 'created_at')
     search_fields = ('first_name', 'last_name')
     filter_horizontal = ('parents',)
-
-
-@admin.register(Photo)
-class PhotoAdmin(admin.ModelAdmin):
-    list_display = ('title', 'uploaded_by', 'class_photo', 'created_at')
-    list_filter = ('created_at', 'class_photo')
-    search_fields = ('title', 'description')
-    filter_horizontal = ('students',)
-    readonly_fields = ('created_at',)
 
 
 @admin.register(Discussion)

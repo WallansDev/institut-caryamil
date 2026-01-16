@@ -3,64 +3,75 @@
 {% block title %}Photos - {{ block.super }}{% endblock %}
 
 {% block content %}
-<div class="row">
-    <div class="col-12">
-        <h1 class="mb-4"><i class="bi bi-images"></i> Photos</h1>
-    </div>
-</div>
+<div class="container mt-4">
+    <h2><i class="bi bi-images"></i> Ma Galerie Photos</h2>
+    <hr>
 
-{% if page_obj %}
-    <div class="photo-grid">
+    {% if page_obj %}
+    <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3">
         {% for photo in page_obj %}
-            <div class="card photo-card">
-                <a href="{% url 'school:photo_detail' photo.pk %}">
-                    <img src="{{ photo.image.url }}" alt="{{ photo.title }}" class="card-img-top">
+        <div class="col">
+            <div class="card h-100 shadow-sm border-0">
+                <a href="{{ photo.image.url }}" target="_blank">
+                    <img src="{{ photo.image.url }}" class="card-img-top" alt="Photo de {{ photo.message.author }}"
+                        style="height: 200px; object-fit: cover;">
                 </a>
-                <div class="card-body">
-                    <h6 class="card-title">{{ photo.title }}</h6>
-                    <p class="card-text text-muted small">{{ photo.description|truncatewords:10 }}</p>
-                    <small class="text-muted">
-                        <i class="bi bi-calendar"></i> {{ photo.created_at|date:"d/m/Y" }}
-                    </small>
+
+                <div class="card-body p-2">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <small class="text-muted">
+                            <i class="bi bi-person-circle"></i> {{ photo.message.author.first_name }}
+                        </small>
+                        <small class="text-muted">
+                            {{ photo.message.created_at|date:"d/m/Y" }}
+                        </small>
+                    </div>
+
+                    <div class="mt-2">
+                        {% if photo.message.discussion %}
+                        <span class="badge bg-secondary">
+                            <i class="bi bi-chat-dots"></i> Privé
+                        </span>
+                        {% elif photo.message.channel %}
+                        <a href="{% url 'school:channel_detail' photo.message.channel.id %}"
+                            class="badge bg-primary text-decoration-none">
+                            <i class="bi bi-megaphone"></i> {{ photo.message.channel }}
+                        </a>
+                        {% endif %}
+                    </div>
+
+                    {% if photo.message.content %}
+                    <p class="card-text small text-muted mt-2 text-truncate">
+                        {{ photo.message.content }}
+                    </p>
+                    {% endif %}
                 </div>
             </div>
+        </div>
         {% endfor %}
     </div>
 
-    <!-- Pagination -->
-    {% if page_obj.has_other_pages %}
-        <nav aria-label="Page navigation" class="mt-4">
-            <ul class="pagination justify-content-center">
-                {% if page_obj.has_previous %}
-                    <li class="page-item">
-                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}">Précédent</a>
-                    </li>
-                {% endif %}
-                
-                {% for num in page_obj.paginator.page_range %}
-                    {% if page_obj.number == num %}
-                        <li class="page-item active">
-                            <span class="page-link">{{ num }}</span>
-                        </li>
-                    {% else %}
-                        <li class="page-item">
-                            <a class="page-link" href="?page={{ num }}">{{ num }}</a>
-                        </li>
-                    {% endif %}
-                {% endfor %}
-                
-                {% if page_obj.has_next %}
-                    <li class="page-item">
-                        <a class="page-link" href="?page={{ page_obj.next_page_number }}">Suivant</a>
-                    </li>
-                {% endif %}
-            </ul>
-        </nav>
-    {% endif %}
-{% else %}
-    <div class="alert alert-info">
-        <i class="bi bi-info-circle"></i> Aucune photo disponible pour le moment.
-    </div>
-{% endif %}
-{% endblock %}
+    <nav class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% if page_obj.has_previous %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Précédent</a>
+            </li>
+            {% endif %}
 
+            <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} sur {{
+                    page_obj.paginator.num_pages }}</span></li>
+
+            {% if page_obj.has_next %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Suivant</a></li>
+            {% endif %}
+        </ul>
+    </nav>
+
+    {% else %}
+    <div class="alert alert-info text-center py-5">
+        <h4><i class="bi bi-camera"></i> Aucune photo pour le moment</h4>
+        <p>Les photos partagées dans vos discussions et canaux apparaîtront ici.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

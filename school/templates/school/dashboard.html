@@ -54,22 +54,21 @@
             </div>
             <div class="card-body">
                 {% if recent_photos %}
-                <div class="list-group">
+                <div class="row row-cols-2 g-2">
                     {% for photo in recent_photos %}
-                    <a href="{% url 'school:photo_detail' photo.pk %}" class="list-group-item list-group-item-action">
-                        <div class="d-flex w-100 justify-content-between">
-                            <h6 class="mb-1">{{ photo.title }}</h6>
-                            <small>{{ photo.created_at|date:"d/m/Y" }}</small>
-                        </div>
-                        <p class="mb-1 text-muted">{{ photo.description|truncatewords:10 }}</p>
-                    </a>
+                    <div class="col">
+                        <a href="{{ photo.image.url }}" target="_blank">
+                            <img src="{{ photo.image.url }}" class="img-fluid rounded" 
+                                 alt="Photo" style="height: 120px; width: 100%; object-fit: cover;">
+                        </a>
+                    </div>
                     {% endfor %}
                 </div>
                 {% else %}
                 <p class="text-muted">Aucune photo récente</p>
                 {% endif %}
-                <a href="{% url 'school:photo_upload' %}" class="btn btn-primary mt-3">
-                    <i class="bi bi-cloud-upload"></i> Uploader une photo
+                <a href="{% url 'school:photo_list' %}" class="btn btn-primary mt-3">
+                    <i class="bi bi-images"></i> Voir toutes les photos
                 </a>
             </div>
         </div>
@@ -179,12 +178,13 @@
             </div>
             <div class="card-body">
                 {% if photos %}
-                <div class="photo-grid">
+                <div class="row row-cols-3 g-2">
                     {% for photo in photos %}
-                    <div class="photo-card">
-                        <a href="{% url 'school:photo_detail' photo.pk %}">
-                            <img src="{{ photo.image.url }}" alt="{{ photo.title }}" class="img-fluid rounded">
-                            <p class="mt-2 small">{{ photo.title|truncatewords:5 }}</p>
+                    <div class="col">
+                        <a href="{{ photo.image.url }}" target="_blank">
+                            <img src="{{ photo.image.url }}" alt="Photo" 
+                                 class="img-fluid rounded" 
+                                 style="height: 100px; width: 100%; object-fit: cover;">
                         </a>
                     </div>
                     {% endfor %}
@@ -333,15 +333,16 @@
             </div>
             <div class="card-body">
                 {% if recent_photos_global %}
-                <div class="list-group">
+                <div class="row row-cols-3 g-2">
                     {% for photo in recent_photos_global %}
-                    <a href="{% url 'school:photo_detail' photo.pk %}" class="list-group-item list-group-item-action">
-                        <div class="d-flex w-100 justify-content-between">
-                            <h6 class="mb-1">{{ photo.title }}</h6>
-                            <small>{{ photo.created_at|date:"d/m/Y" }}</small>
-                        </div>
-                        <small class="text-muted">Uploadé par: {{ photo.uploaded_by.username }}</small>
-                    </a>
+                    <div class="col">
+                        <a href="{{ photo.image.url }}" target="_blank">
+                            <img src="{{ photo.image.url }}" alt="Photo" 
+                                 class="img-fluid rounded" 
+                                 style="height: 100px; width: 100%; object-fit: cover;">
+                            <small class="d-block mt-1 text-muted">{{ photo.message.author.username }}</small>
+                        </a>
+                    </div>
                     {% endfor %}
                 </div>
                 {% else %}

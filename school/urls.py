@@ -12,10 +12,8 @@ urlpatterns = [
     path('profile-setup/', views.profile_setup, name='profile_setup'),
     path('admin-panel/', views.admin_panel, name='admin_panel'),
     
-    # Photos
-    path('photos/', views.photo_list, name='photo_list'),
-    path('photos/<int:pk>/', views.photo_detail, name='photo_detail'),
-    path('photos/upload/', views.photo_upload, name='photo_upload'),
+    # Photos - Galerie unifiée
+    path('photos/', views.user_media_gallery, name='photo_list'),
     
     # Discussions
     path('discussions/', views.discussion_list, name='discussion_list'),
