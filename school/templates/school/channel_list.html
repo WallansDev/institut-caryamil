@@ -1,0 +1,47 @@
+{% extends 'school/base.html' %}
+
+{% block title %}Canaux - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="bi bi-hash"></i> Canaux de classe</h1>
+        </div>
+    </div>
+</div>
+
+{% if channels %}
+<div class="row">
+    {% for channel in channels %}
+    <div class="col-md-6 mb-3">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">
+                    <a href="{% url 'school:channel_detail' channel.pk %}" class="text-decoration-none">
+                        <i class="bi bi-hash"></i> {{ channel.name }}
+                    </a>
+                </h5>
+                <p class="text-muted mb-2">
+                    <i class="bi bi-mortarboard"></i> Classe: {{ channel.class_channel.name }}
+                </p>
+                {% if channel.description %}
+                <p class="text-muted small">{{ channel.description|truncatewords:15 }}</p>
+                {% endif %}
+                <p class="text-muted small mb-2">
+                    <i class="bi bi-calendar"></i> Créé le {{ channel.created_at|date:"d/m/Y" }}
+                </p>
+                <a href="{% url 'school:channel_detail' channel.pk %}" class="btn btn-sm btn-primary">
+                    Ouvrir <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="alert alert-info">
+    <i class="bi bi-info-circle"></i> Aucun canal disponible pour le moment.
+</div>
+{% endif %}
+{% endblock %}

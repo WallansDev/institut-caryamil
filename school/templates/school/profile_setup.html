@@ -1,0 +1,49 @@
+{% extends 'school/base.html' %}
+
+{% block title %}Profil utilisateur - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="bi bi-person-gear"></i> Profil utilisateur</h4>
+            </div>
+            <div class="card-body">
+                {% if profile %}
+                    <p class="text-muted mb-3">
+                        Votre profil a été configuré par l'administrateur.
+                    </p>
+                    <div class="mb-3">
+                        <label class="form-label">Utilisateur</label>
+                        <p class="form-control-plaintext">
+                            {{ profile.user.get_full_name|default:profile.user.username }}
+                        </p>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Type de compte</label>
+                        <p class="form-control-plaintext">
+                            {% if profile.role == 'teacher' %}
+                                Enseignant
+                            {% elif profile.role == 'parent' %}
+                                Parent
+                            {% else %}
+                                {{ profile.role }}
+                            {% endif %}
+                        </p>
+                    </div>
+                    <p class="text-muted small mb-0">
+                        Pour modifier votre type de compte, veuillez contacter l'administrateur.
+                    </p>
+                {% else %}
+                    <p class="text-muted">
+                        Votre profil n'est pas encore configuré.
+                        Veuillez contacter l'administrateur pour qu'il crée votre compte parent ou enseignant.
+                    </p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,384 @@
+{% extends 'school/base.html' %}
+
+{% block title %}Tableau de bord - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1 class="mb-4">
+            <i class="bi bi-house-door"></i> Tableau de bord
+            {% if user.profile %}
+            <small class="text-muted">- {{ user.profile.get_role_display }}</small>
+            {% endif %}
+        </h1>
+    </div>
+</div>
+
+{% if user.profile and user.profile.role == 'teacher' %}
+<!-- Vue Enseignant -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="bi bi-people-fill text-primary" style="font-size: 3rem;"></i>
+                <h3 class="mt-3">{{ classes.count }}</h3>
+                <p class="text-muted">Classes</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="bi bi-images text-success" style="font-size: 3rem;"></i>
+                <h3 class="mt-3">{{ recent_photos.count }}</h3>
+                <p class="text-muted">Photos récentes</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="bi bi-chat-dots text-info" style="font-size: 3rem;"></i>
+                <h3 class="mt-3">{{ recent_discussions.count }}</h3>
+                <p class="text-muted">Discussions actives</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="bi bi-images"></i> Photos récentes</h5>
+            </div>
+            <div class="card-body">
+                {% if recent_photos %}
+                <div class="list-group">
+                    {% for photo in recent_photos %}
+                    <a href="{% url 'school:photo_detail' photo.pk %}" class="list-group-item list-group-item-action">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">{{ photo.title }}</h6>
+                            <small>{{ photo.created_at|date:"d/m/Y" }}</small>
+                        </div>
+                        <p class="mb-1 text-muted">{{ photo.description|truncatewords:10 }}</p>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted">Aucune photo récente</p>
+                {% endif %}
+                <a href="{% url 'school:photo_upload' %}" class="btn btn-primary mt-3">
+                    <i class="bi bi-cloud-upload"></i> Uploader une photo
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="bi bi-chat-dots"></i> Discussions récentes</h5>
+            </div>
+            <div class="card-body">
+                {% if recent_discussions %}
+                <div class="list-group">
+                    {% for discussion in recent_discussions %}
+                    <a href="{% url 'school:discussion_detail' discussion.pk %}"
+                        class="list-group-item list-group-item-action">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">{{ discussion.title }}</h6>
+                            <small>{{ discussion.updated_at|date:"d/m/Y" }}</small>
+                        </div>
+                        {% if discussion.student %}
+                        <small class="text-muted">Élève: {{ discussion.student.full_name }}</small>
+                        {% endif %}
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted">Aucune discussion récente</p>
+                {% endif %}
+                <a href="{% url 'school:discussion_create' %}" class="btn btn-primary mt-3">
+                    <i class="bi bi-plus-circle"></i> Créer une discussion
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0"><i class="bi bi-hash"></i> Canaux de classe</h5>
+            </div>
+            <div class="card-body">
+                {% if channels %}
+                <div class="row">
+                    {% for channel in channels %}
+                    <div class="col-md-4 mb-3">
+                        <div class="card">
+                            <div class="card-body">
+                                <h6>{{ channel.name }}</h6>
+                                <p class="text-muted small">{{ channel.class_channel.name }}</p>
+                                <a href="{% url 'school:channel_detail' channel.pk %}" class="btn btn-sm btn-primary">
+                                    Ouvrir <i class="bi bi-arrow-right"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted">Aucun canal</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% elif user.profile and user.profile.role == 'parent' %}
+<!-- Vue Parent -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="bi bi-people"></i> Mes enfants</h5>
+            </div>
+            <div class="card-body">
+                {% if children %}
+                <div class="row">
+                    {% for child in children %}
+                    <div class="col-md-4 mb-3">
+                        <div class="card">
+                            <div class="card-body text-center">
+                                <i class="bi bi-person-circle text-primary" style="font-size: 3rem;"></i>
+                                <h5 class="mt-2">{{ child.full_name }}</h5>
+                                {% if child.class_student %}
+                                <p class="text-muted">{{ child.class_student.name }}</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted">Aucun enfant enregistré</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="bi bi-images"></i> Photos récentes</h5>
+            </div>
+            <div class="card-body">
+                {% if photos %}
+                <div class="photo-grid">
+                    {% for photo in photos %}
+                    <div class="photo-card">
+                        <a href="{% url 'school:photo_detail' photo.pk %}">
+                            <img src="{{ photo.image.url }}" alt="{{ photo.title }}" class="img-fluid rounded">
+                            <p class="mt-2 small">{{ photo.title|truncatewords:5 }}</p>
+                        </a>
+                    </div>
+                    {% endfor %}
+                </div>
+                <a href="{% url 'school:photo_list' %}" class="btn btn-primary mt-3">
+                    Voir toutes les photos
+                </a>
+                {% else %}
+                <p class="text-muted">Aucune photo disponible</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="bi bi-chat-dots"></i> Discussions</h5>
+            </div>
+            <div class="card-body">
+                {% if discussions %}
+                <div class="list-group">
+                    {% for discussion in discussions %}
+                    <a href="{% url 'school:discussion_detail' discussion.pk %}"
+                        class="list-group-item list-group-item-action">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">{{ discussion.title }}</h6>
+                            <small>{{ discussion.updated_at|date:"d/m/Y" }}</small>
+                        </div>
+                        {% if discussion.student %}
+                        <small class="text-muted">Élève: {{ discussion.student.full_name }}</small>
+                        {% endif %}
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted">Aucune discussion</p>
+                {% endif %}
+                <a href="{% url 'school:discussion_list' %}" class="btn btn-primary mt-3">
+                    Voir toutes les discussions
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<!-- Vue Administrateur -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0"><i class="bi bi-bar-chart"></i> Statistiques globales</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <i class="bi bi-person-badge text-primary" style="font-size: 2.5rem;"></i>
+                                <h3 class="mt-2">{{ stats.teachers_count }}</h3>
+                                <p class="text-muted mb-0">Enseignants</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <i class="bi bi-people text-secondary" style="font-size: 2.5rem;"></i>
+                                <h3 class="mt-2">{{ stats.parents_count }}</h3>
+                                <p class="text-muted mb-0">Parents</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <i class="bi bi-mortarboard text-success" style="font-size: 2.5rem;"></i>
+                                <h3 class="mt-2">{{ stats.students_count }}</h3>
+                                <p class="text-muted mb-0">Élèves</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <i class="bi bi-people-fill text-info" style="font-size: 2.5rem;"></i>
+                                <h3 class="mt-2">{{ stats.classes_count }}</h3>
+                                <p class="text-muted mb-0">Classes</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-3">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <i class="bi bi-images text-success" style="font-size: 2.5rem;"></i>
+                                <h3 class="mt-2">{{ stats.photos_count }}</h3>
+                                <p class="text-muted mb-0">Photos</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <i class="bi bi-chat-dots text-primary" style="font-size: 2.5rem;"></i>
+                                <h3 class="mt-2">{{ stats.discussions_count }}</h3>
+                                <p class="text-muted mb-0">Discussions</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <i class="bi bi-hash text-secondary" style="font-size: 2.5rem;"></i>
+                                <h3 class="mt-2">{{ stats.channels_count }}</h3>
+                                <p class="text-muted mb-0">Canaux</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <i class="bi bi-envelope text-danger" style="font-size: 2.5rem;"></i>
+                                <h3 class="mt-2">{{ stats.messages_count }}</h3>
+                                <p class="text-muted mb-0">Messages</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2 mt-4">
+                    <a href="{% url 'school:admin_panel' %}" class="btn btn-primary">
+                        <i class="bi bi-tools"></i> Administration création
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="bi bi-images"></i> Dernières photos</h5>
+            </div>
+            <div class="card-body">
+                {% if recent_photos_global %}
+                <div class="list-group">
+                    {% for photo in recent_photos_global %}
+                    <a href="{% url 'school:photo_detail' photo.pk %}" class="list-group-item list-group-item-action">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">{{ photo.title }}</h6>
+                            <small>{{ photo.created_at|date:"d/m/Y" }}</small>
+                        </div>
+                        <small class="text-muted">Uploadé par: {{ photo.uploaded_by.username }}</small>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted mb-0">Aucune photo.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="bi bi-chat-dots"></i> Dernières discussions</h5>
+            </div>
+            <div class="card-body">
+                {% if recent_discussions_global %}
+                <div class="list-group">
+                    {% for discussion in recent_discussions_global %}
+                    <a href="{% url 'school:discussion_detail' discussion.pk %}"
+                        class="list-group-item list-group-item-action">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">{{ discussion.title }}</h6>
+                            <small>{{ discussion.updated_at|date:"d/m/Y" }}</small>
+                        </div>
+                        <small class="text-muted">
+                            Créée par: {{ discussion.created_by.username }}
+                            {% if discussion.student %} — Élève: {{ discussion.student.full_name }}{% endif %}
+                        </small>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted mb-0">Aucune discussion.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

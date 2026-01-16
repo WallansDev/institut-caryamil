@@ -1,0 +1,146 @@
+{% extends 'school/base.html' %}
+
+{% block title %}Administration création - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h2><i class="bi bi-tools"></i> Administration création</h2>
+        <p class="text-muted">
+            Cette page permet à l'administrateur de créer rapidement des comptes enseignants/parents,
+            des classes et des élèves sans passer par l'interface d'administration Django.
+        </p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="bi bi-person-plus"></i> Nouvel utilisateur</h5>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="form_type" value="user">
+                    {{ user_form.non_field_errors }}
+                    <div class="mb-3">
+                        <label class="form-label">Nom d'utilisateur</label>
+                        {{ user_form.username }}
+                        {{ user_form.username.errors }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Prénom</label>
+                        {{ user_form.first_name }}
+                        {{ user_form.first_name.errors }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Nom</label>
+                        {{ user_form.last_name }}
+                        {{ user_form.last_name.errors }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        {{ user_form.email }}
+                        {{ user_form.email.errors }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Type de compte</label>
+                        {{ user_form.role }}
+                        {{ user_form.role.errors }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Mot de passe</label>
+                        {{ user_form.password1 }}
+                        {{ user_form.password1.errors }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Confirmation du mot de passe</label>
+                        {{ user_form.password2 }}
+                        {{ user_form.password2.errors }}
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-check-circle"></i> Créer l'utilisateur
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="bi bi-people-fill"></i> Nouvelle classe</h5>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="form_type" value="class">
+                    {{ class_form.non_field_errors }}
+                    <div class="mb-3">
+                        <label class="form-label">Nom de la classe</label>
+                        {{ class_form.name }}
+                        {{ class_form.name.errors }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Niveau</label>
+                        {{ class_form.grade }}
+                        {{ class_form.grade.errors }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Enseignant</label>
+                        {{ class_form.teacher }}
+                        {{ class_form.teacher.errors }}
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">
+                        <i class="bi bi-check-circle"></i> Créer la classe
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="bi bi-person-lines-fill"></i> Nouvel élève</h5>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="form_type" value="student">
+                    {{ student_form.non_field_errors }}
+                    <div class="mb-3">
+                        <label class="form-label">Prénom</label>
+                        {{ student_form.first_name }}
+                        {{ student_form.first_name.errors }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Nom</label>
+                        {{ student_form.last_name }}
+                        {{ student_form.last_name.errors }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Date de naissance</label>
+                        {{ student_form.date_of_birth }}
+                        {{ student_form.date_of_birth.errors }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Classe</label>
+                        {{ student_form.class_student }}
+                        {{ student_form.class_student.errors }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Parents</label>
+                        {{ student_form.parents }}
+                        {{ student_form.parents.errors }}
+                    </div>
+                    <button type="submit" class="btn btn-info w-100 text-white">
+                        <i class="bi bi-check-circle"></i> Créer l'élève
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

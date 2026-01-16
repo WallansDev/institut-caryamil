@@ -1,0 +1,53 @@
+{% extends 'school/base.html' %}
+
+{% block title %}Créer un canal - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="bi bi-plus-circle"></i> Créer un canal pour une classe</h4>
+            </div>
+            <div class="card-body">
+                {% if classes %}
+                    <p class="text-muted mb-4">
+                        Sélectionnez une classe pour créer un canal de communication. 
+                        Le canal sera accessible à l'enseignant et aux parents des élèves de cette classe.
+                    </p>
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label for="class_id" class="form-label">Classe</label>
+                            <select class="form-select" id="class_id" name="class_id" required>
+                                <option value="">Sélectionnez une classe</option>
+                                {% for class in classes %}
+                                    <option value="{{ class.pk }}">{{ class.name }} - {{ class.grade }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i> 
+                            Si un canal existe déjà pour cette classe, vous serez redirigé vers celui-ci.
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-circle"></i> Créer le canal
+                        </button>
+                        <a href="{% url 'school:channel_list' %}" class="btn btn-secondary">Annuler</a>
+                    </form>
+                {% else %}
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle"></i> 
+                        Vous n'enseignez actuellement aucune classe. 
+                        Veuillez d'abord créer une classe dans l'administration.
+                    </div>
+                    <a href="{% url 'admin:school_class_add' %}" class="btn btn-primary">
+                        <i class="bi bi-plus-circle"></i> Créer une classe
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,40 @@
+{% extends 'school/base.html' %}
+
+{% block title %}Créer une discussion - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="bi bi-plus-circle"></i> Créer une nouvelle discussion</h4>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="{{ form.title.id_for_label }}" class="form-label">Titre de la discussion</label>
+                        {{ form.title }}
+                    </div>
+                    <div class="mb-3">
+                        <label for="{{ form.student.id_for_label }}" class="form-label">Élève concerné (optionnel)</label>
+                        {{ form.student }}
+                        <small class="form-text text-muted">
+                            Si vous sélectionnez un élève, ses parents seront automatiquement ajoutés comme participants.
+                        </small>
+                    </div>
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> 
+                        Les participants pourront être ajoutés manuellement après la création de la discussion.
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-circle"></i> Créer la discussion
+                    </button>
+                    <a href="{% url 'school:discussion_list' %}" class="btn btn-secondary">Annuler</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

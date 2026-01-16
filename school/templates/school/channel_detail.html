@@ -1,0 +1,194 @@
+{% extends 'school/base.html' %}
+
+{% block title %}{{ channel.name }} - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <div class="card mb-3">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="bi bi-hash"></i> {{ channel.name }}</h4>
+            </div>
+            <div class="card-body">
+                <p class="mb-2">
+                    <strong><i class="bi bi-mortarboard"></i> Classe:</strong> {{ channel.class_channel.name }}
+                </p>
+                {% if channel.description %}
+                <p class="text-muted">{{ channel.description }}</p>
+                {% endif %}
+                <p class="text-muted small mb-0">
+                    Créé le {{ channel.created_at|date:"d/m/Y à H:i" }}
+                </p>
+            </div>
+        </div>
+
+        <div class="card mb-3">
+            <div class="card-header bg-light">
+                <h5 class="mb-0"><i class="bi bi-chat"></i> Messages</h5>
+            </div>
+            <div class="card-body" style="max-height: 500px; overflow-y: auto;">
+                {% if messages_list %}
+                {% for message in messages_list %}
+                <div class="message-bubble {% if message.author == user %}own{% endif %}">
+
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <strong>{{ message.author.get_full_name|default:message.author.username }}</strong>
+                        <small>{{ message.created_at|date:"d/m/Y à H:i" }}</small>
+                    </div>
+
+                    {% if message.content %}
+                    <p class="mb-0">{{ message.content|linebreaks }}</p>
+                    {% endif %}
+
+                    {% if message.images.all %}
+                    <div class="row g-2 mt-2">
+                        {% for photo in message.images.all %}
+                        <div class="col-4"> <a href="{{ photo.image.url }}" target="_blank">
+                                <img src="{{ photo.image.url }}" class="img-fluid rounded border" alt="Image jointe"
+                                    style="object-fit: cover; height: 80px; width: 100%;">
+                            </a>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                </div>
+                {% endfor %}
+                {% else %}
+                <p class="text-muted text-center">Aucun message pour le moment.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header bg-light">
+                <h5 class="mb-0"><i class="bi bi-reply"></i> Écrire un message</h5>
+            </div>
+            <div class="card-body">
+
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+
+                    <div class="mb-3">
+                        {{ form.content }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Photos (Maintenez Ctrl pour en sélectionner plusieurs)</label>
+                        <input type="file" name="images" multiple class="form-control" accept="image/*">
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-send"></i> Envoyer
+                    </button>
+                </form>
+
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="bi bi-people"></i> Participants
+                    {% if user.profile and user.profile.role == 'teacher' %}
+                    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal"
+                        data-bs-target="#addParticipantModal">
+                        <i class="bi bi-person-plus"></i>
+                    </button>
+                    {% endif %}
+                </h5>
+            </div>
+            <div class="card-body">
+
+                <p class="small text-muted mb-2">
+                    Ce canal est accessible à l'enseignant et aux parents des élèves de la classe.
+                </p>
+                <ul class="list-unstyled">
+
+                    {% with teacher=channel.class_channel.teacher %}
+                    {% if teacher %}
+                    <li class="mb-2">
+                        <i class="bi bi-person-badge"></i>
+                        <strong>
+                            {{ teacher.get_full_name|default:teacher.username }}
+                        </strong>
+                        (Enseignant principal)
+                    </li>
+                    {% endif %}
+                    {% endwith %}
+
+                    {% for guest in channel.extra_participants.all %}
+                    <li class="mb-2">
+                        <i class="bi bi-person-badge"></i>
+                        <strong>
+                            {{ guest.get_full_name|default:guest.username }}
+                        </strong>
+                        (Enseignant)
+                        <form action="{% url 'school:remove_channel_member' channel.id guest.id %}" method="post"
+                            onsubmit="return confirm('Voulez-vous vraiment retirer cette personne ?');">
+                            {% csrf_token %}
+                            <button style="background-color: white; border-radius: 5px;">
+                                <i class="bi bi-person-dash-fill" style="color:#c0392b"></i>
+                            </button>
+                        </form>
+                    </li>
+                    {% endfor %}
+
+                    {% for student in channel.class_channel.students.all %}
+                    {% for parent in student.parents.all %}
+                    <li class="mb-2">
+                        <i class="bi bi-person-circle"></i>
+                        {{ parent.get_full_name|default:parent.username }}
+                        <small class="text-muted">(Parent de {{ student.first_name }})</small>
+                    </li>
+                    {% endfor %}
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+        <a href="{% url 'school:channel_list' %}" class="btn btn-secondary mt-3 w-100">
+            <i class="bi bi-arrow-left"></i> Retour à la liste
+        </a>
+    </div>
+</div>
+
+<div class="modal fade" id="addParticipantModal" tabindex="-1" aria-labelledby="addParticipantLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="addParticipantLabel">Ajouter un membre au groupe</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+                <form method="post" action="{% url 'school:add_channel_member' channel.id %}">
+                    {% csrf_token %}
+
+                    <div class="mb-3">
+                        <label for="participantSelect" class="form-label">Sélectionner un enseignant</label>
+                        <select name="user_id" id="participantSelect" class="form-select" required>
+                            <option value="" selected disabled>Choisir une personne...</option>
+
+                            {% for teacher in teachers_available %}
+                            <option value="{{ teacher.id }}">
+                                {{ teacher.get_full_name|default:teacher.username }}
+                            </option>
+                            {% empty %}
+                            <option disabled>Aucun enseignant trouvé</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                        <button type="submit" class="btn btn-primary">Ajouter</button>
+                    </div>
+                </form>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

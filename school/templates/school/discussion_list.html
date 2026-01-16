@@ -1,0 +1,55 @@
+{% extends 'school/base.html' %}
+
+{% block title %}Discussions - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="bi bi-chat-dots"></i> Discussions</h1>
+            {% if user.profile and user.profile.role == 'teacher' %}
+                <a href="{% url 'school:discussion_create' %}" class="btn btn-primary">
+                    <i class="bi bi-plus-circle"></i> Nouvelle discussion
+                </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if discussions %}
+    <div class="row">
+        {% for discussion in discussions %}
+            <div class="col-md-6 mb-3">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <a href="{% url 'school:discussion_detail' discussion.pk %}" class="text-decoration-none">
+                                {{ discussion.title }}
+                            </a>
+                        </h5>
+                        {% if discussion.student %}
+                            <p class="text-muted mb-2">
+                                <i class="bi bi-person"></i> Élève: {{ discussion.student.full_name }}
+                            </p>
+                        {% endif %}
+                        <p class="text-muted small mb-2">
+                            <i class="bi bi-person-circle"></i> Créé par {{ discussion.created_by.get_full_name|default:discussion.created_by.username }}
+                        </p>
+                        <p class="text-muted small">
+                            <i class="bi bi-calendar"></i> Dernière mise à jour: {{ discussion.updated_at|date:"d/m/Y à H:i" }}
+                        </p>
+                        <a href="{% url 'school:discussion_detail' discussion.pk %}" class="btn btn-sm btn-primary">
+                            Ouvrir <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle"></i> Aucune discussion disponible pour le moment.
+    </div>
+{% endif %}
+{% endblock %}
+
