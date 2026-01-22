@@ -12,6 +12,18 @@ urlpatterns = [
     path('profile-setup/', views.profile_setup, name='profile_setup'),
     path('admin-panel/', views.admin_panel, name='admin_panel'),
     
+    # Administration - Utilisateurs
+    path('admin-panel/user/<int:user_id>/edit/', views.admin_user_edit, name='admin_user_edit'),
+    path('admin-panel/user/<int:user_id>/delete/', views.admin_user_delete, name='admin_user_delete'),
+    
+    # Administration - Classes
+    path('admin-panel/class/<int:class_id>/edit/', views.admin_class_edit, name='admin_class_edit'),
+    path('admin-panel/class/<int:class_id>/delete/', views.admin_class_delete, name='admin_class_delete'),
+    
+    # Administration - Élèves
+    path('admin-panel/student/<int:student_id>/edit/', views.admin_student_edit, name='admin_student_edit'),
+    path('admin-panel/student/<int:student_id>/delete/', views.admin_student_delete, name='admin_student_delete'),
+    
     # Photos - Galerie unifiée
     path('photos/', views.user_media_gallery, name='photo_list'),
     

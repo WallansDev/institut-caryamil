@@ -16,6 +16,7 @@ from .forms import (
     AdminUserCreationForm,
     AdminClassForm,
     AdminStudentForm,
+    AdminUserEditForm,
 )
 
 
@@ -56,16 +57,27 @@ def dashboard(request):
     elif is_teacher:
         # Vue pour les enseignants
         classes = Class.objects.filter(teacher=request.user)
-        recent_photos = MessageImage.objects.filter(message__author=request.user).select_related('message')[:5]
-        recent_discussions = Discussion.objects.filter(created_by=request.user)[:5]
         
-        # --- MODIFICATION ICI ---
-        # On cherche : (Est le prof principal) OU (Est dans la liste des invités)
+        # Récupérer les discussions accessibles
+        my_discussions = Discussion.objects.filter(
+            Q(participants=request.user) | Q(created_by=request.user)
+        ).distinct()
+        
+        # Récupérer les canaux accessibles
         channels = Channel.objects.filter(
             Q(class_channel__teacher=request.user) | 
             Q(extra_participants=request.user)
-        ).distinct() 
-        # .distinct() est important pour éviter les doublons si jamais la logique se croise
+        ).distinct()
+        
+        # Photos récentes de toutes les discussions et canaux accessibles
+        recent_photos = MessageImage.objects.filter(
+            Q(message__discussion__in=my_discussions) |
+            Q(message__channel__in=channels)
+        ).select_related('message', 'message__author').order_by('-message__created_at')[:5]
+        
+        recent_discussions = Discussion.objects.filter(
+            Q(created_by=request.user) | Q(participants=request.user)
+        ).distinct().order_by('-updated_at')[:5]
         
         context.update({
             'classes': classes,
@@ -82,7 +94,7 @@ def dashboard(request):
         classes = Class.objects.filter(students__in=children).distinct()
         channels_ids = Channel.objects.filter(class_channel__in=classes).values_list('id', flat=True)
         discussions_ids = Discussion.objects.filter(
-            Q(student__in=children) | Q(participants=request.user)
+            Q(student__in=children) | Q(participants=request.user) | Q(created_by=request.user)
         ).values_list('id', flat=True)
         
         photos = MessageImage.objects.filter(
@@ -92,7 +104,7 @@ def dashboard(request):
         
         # Discussions concernant les enfants
         discussions = Discussion.objects.filter(
-            Q(student__in=children) | Q(participants=request.user)
+            Q(student__in=children) | Q(participants=request.user) | Q(created_by=request.user)
         ).distinct()[:10]
         
         # Canaux des classes des enfants
@@ -113,12 +125,12 @@ def dashboard(request):
 def user_media_gallery(request):
     user = request.user
 
-    # 1. Récupérer les ID des discussions accessibles
-    # (Adaptez 'participants' selon le nom exact de votre champ ManyToMany dans Discussion)
-    my_discussions = Discussion.objects.filter(participants=user)
+    # 1. Récupérer les discussions accessibles (où l'utilisateur est participant OU créateur)
+    my_discussions = Discussion.objects.filter(
+        Q(participants=user) | Q(created_by=user)
+    ).distinct()
 
-    # 2. Récupérer les ID des canaux accessibles
-    # On reprend la logique de vos permissions mais version requête BDD optimisée
+    # 2. Récupérer les canaux accessibles
     if user.is_superuser:
         my_channels = Channel.objects.all()
     else:
@@ -128,15 +140,19 @@ def user_media_gallery(request):
             Q(class_channel__students__parents=user)  # Est un parent d'élève de la classe
         ).distinct()
 
-    # 3. La requête finale pour les images
-    # On cherche les images liées aux messages de ces discussions OU de ces canaux
+    # 3. Récupérer toutes les images (discussions + canaux)
     images_list = MessageImage.objects.filter(
         Q(message__discussion__in=my_discussions) |
         Q(message__channel__in=my_channels)
-    ).select_related('message', 'message__author').order_by('-message__created_at')
+    ).select_related(
+        'message', 
+        'message__author', 
+        'message__discussion', 
+        'message__channel'
+    ).order_by('-message__created_at')
 
-    # 4. Pagination (Optionnel mais recommandé s'il y a beaucoup de photos)
-    paginator = Paginator(images_list, 20) # 20 images par page
+    # 4. Pagination
+    paginator = Paginator(images_list, 20)
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
 
@@ -164,7 +180,7 @@ def discussion_list(request):
     elif is_parent:
         children = Student.objects.filter(parents=request.user)
         discussions = Discussion.objects.filter(
-            Q(student__in=children) | Q(participants=request.user)
+            Q(student__in=children) | Q(participants=request.user) | Q(created_by=request.user)
         ).distinct()
     else:
         discussions = Discussion.objects.none()
@@ -429,6 +445,7 @@ def admin_panel(request):
     - Création d'utilisateurs (parents / enseignants)
     - Création de classes
     - Création d'élèves
+    - Affichage et gestion de toutes les données
     """
     if not request.user.is_superuser:
         messages.error(request, "Accès réservé à l'administrateur.")
@@ -460,6 +477,11 @@ def admin_panel(request):
                 messages.success(request, "Élève créé avec succès.")
                 return redirect('school:admin_panel')
 
+    # Récupérer toutes les données pour affichage
+    users = User.objects.filter(profile__isnull=False).select_related('profile').order_by('-date_joined')
+    classes = Class.objects.all().select_related('teacher').order_by('name')
+    students = Student.objects.all().select_related('class_student').prefetch_related('parents').order_by('last_name', 'first_name')
+
     return render(
         request,
         'school/admin_panel.html',
@@ -467,6 +489,9 @@ def admin_panel(request):
             'user_form': user_form,
             'class_form': class_form,
             'student_form': student_form,
+            'users': users,
+            'classes': classes,
+            'students': students,
         },
     )
 
@@ -488,3 +513,137 @@ def logout_view(request):
     logout(request)
     messages.info(request, 'Vous avez été déconnecté avec succès.')
     return redirect('school:login')
+
+
+# ======= Vues d'administration : Édition et Suppression =======
+
+@login_required
+def admin_user_edit(request, user_id):
+    """Éditer un utilisateur existant"""
+    if not request.user.is_superuser:
+        messages.error(request, "Accès réservé à l'administrateur.")
+        return redirect('school:dashboard')
+    
+    user = get_object_or_404(User, pk=user_id)
+    
+    if request.method == 'POST':
+        form = AdminUserEditForm(request.POST, instance=user)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f"L'utilisateur {user.username} a été modifié avec succès.")
+            return redirect('school:admin_panel')
+    else:
+        form = AdminUserEditForm(instance=user)
+    
+    return render(request, 'school/admin_edit_user.html', {
+        'form': form,
+        'user_obj': user,
+    })
+
+
+@login_required
+def admin_user_delete(request, user_id):
+    """Supprimer un utilisateur"""
+    if not request.user.is_superuser:
+        messages.error(request, "Accès réservé à l'administrateur.")
+        return redirect('school:dashboard')
+    
+    user = get_object_or_404(User, pk=user_id)
+    
+    if request.method == 'POST':
+        username = user.username
+        user.delete()
+        messages.success(request, f"L'utilisateur {username} a été supprimé avec succès.")
+        return redirect('school:admin_panel')
+    
+    return render(request, 'school/admin_delete_user.html', {
+        'user_obj': user,
+    })
+
+
+@login_required
+def admin_class_edit(request, class_id):
+    """Éditer une classe existante"""
+    if not request.user.is_superuser:
+        messages.error(request, "Accès réservé à l'administrateur.")
+        return redirect('school:dashboard')
+    
+    class_obj = get_object_or_404(Class, pk=class_id)
+    
+    if request.method == 'POST':
+        form = AdminClassForm(request.POST, instance=class_obj)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f"La classe {class_obj.name} a été modifiée avec succès.")
+            return redirect('school:admin_panel')
+    else:
+        form = AdminClassForm(instance=class_obj)
+    
+    return render(request, 'school/admin_edit_class.html', {
+        'form': form,
+        'class_obj': class_obj,
+    })
+
+
+@login_required
+def admin_class_delete(request, class_id):
+    """Supprimer une classe"""
+    if not request.user.is_superuser:
+        messages.error(request, "Accès réservé à l'administrateur.")
+        return redirect('school:dashboard')
+    
+    class_obj = get_object_or_404(Class, pk=class_id)
+    
+    if request.method == 'POST':
+        class_name = class_obj.name
+        class_obj.delete()
+        messages.success(request, f"La classe {class_name} a été supprimée avec succès.")
+        return redirect('school:admin_panel')
+    
+    return render(request, 'school/admin_delete_class.html', {
+        'class_obj': class_obj,
+    })
+
+
+@login_required
+def admin_student_edit(request, student_id):
+    """Éditer un élève existant"""
+    if not request.user.is_superuser:
+        messages.error(request, "Accès réservé à l'administrateur.")
+        return redirect('school:dashboard')
+    
+    student = get_object_or_404(Student, pk=student_id)
+    
+    if request.method == 'POST':
+        form = AdminStudentForm(request.POST, instance=student)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f"L'élève {student.full_name} a été modifié avec succès.")
+            return redirect('school:admin_panel')
+    else:
+        form = AdminStudentForm(instance=student)
+    
+    return render(request, 'school/admin_edit_student.html', {
+        'form': form,
+        'student': student,
+    })
+
+
+@login_required
+def admin_student_delete(request, student_id):
+    """Supprimer un élève"""
+    if not request.user.is_superuser:
+        messages.error(request, "Accès réservé à l'administrateur.")
+        return redirect('school:dashboard')
+    
+    student = get_object_or_404(Student, pk=student_id)
+    
+    if request.method == 'POST':
+        student_name = student.full_name
+        student.delete()
+        messages.success(request, f"L'élève {student_name} a été supprimé avec succès.")
+        return redirect('school:admin_panel')
+    
+    return render(request, 'school/admin_delete_student.html', {
+        'student': student,
+    })

@@ -1,0 +1,76 @@
+{% extends 'school/base.html' %}
+
+{% block title %}Modifier l'utilisateur - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card">
+            <div class="card-header bg-warning">
+                <h4 class="mb-0"><i class="bi bi-pencil"></i> Modifier l'utilisateur : {{ user_obj.username }}</h4>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    {{ form.non_field_errors }}
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Nom d'utilisateur</label>
+                        {{ form.username }}
+                        {{ form.username.errors }}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Prénom</label>
+                        {{ form.first_name }}
+                        {{ form.first_name.errors }}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Nom</label>
+                        {{ form.last_name }}
+                        {{ form.last_name.errors }}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        {{ form.email }}
+                        {{ form.email.errors }}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Type de compte</label>
+                        {{ form.role }}
+                        {{ form.role.errors }}
+                    </div>
+                    
+                    <hr>
+                    <p class="text-muted"><small>Laissez les champs de mot de passe vides si vous ne souhaitez pas le modifier.</small></p>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Nouveau mot de passe</label>
+                        {{ form.password1 }}
+                        {{ form.password1.errors }}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Confirmation du mot de passe</label>
+                        {{ form.password2 }}
+                        {{ form.password2.errors }}
+                    </div>
+                    
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-warning">
+                            <i class="bi bi-check-circle"></i> Enregistrer les modifications
+                        </button>
+                        <a href="{% url 'school:admin_panel' %}" class="btn btn-secondary">
+                            <i class="bi bi-x-circle"></i> Annuler
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

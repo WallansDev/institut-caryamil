@@ -119,19 +119,24 @@
                     {% endwith %}
 
                     {% for guest in channel.extra_participants.all %}
-                    <li class="mb-2">
-                        <i class="bi bi-person-badge"></i>
-                        <strong>
-                            {{ guest.get_full_name|default:guest.username }}
-                        </strong>
-                        (Enseignant)
+                    <li class="mb-2 d-flex align-items-center">
+                        <span>
+                            <i class="bi bi-person-badge"></i>
+                            <strong>
+                                {{ guest.get_full_name|default:guest.username }}
+                            </strong>
+                            (Enseignant)
+                        </span>
+                        {% if user.profile and user.profile.role == 'teacher' %}
                         <form action="{% url 'school:remove_channel_member' channel.id guest.id %}" method="post"
-                            onsubmit="return confirm('Voulez-vous vraiment retirer cette personne ?');">
+                            onsubmit="return confirm('Voulez-vous vraiment retirer cette personne ?');"
+                            class="ms-2 d-inline">
                             {% csrf_token %}
-                            <button style="background-color: white; border-radius: 5px;">
-                                <i class="bi bi-person-dash-fill" style="color:#c0392b"></i>
+                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Retirer du canal">
+                                <i class="bi bi-person-dash-fill"></i>
                             </button>
                         </form>
+                        {% endif %}
                     </li>
                     {% endfor %}
 

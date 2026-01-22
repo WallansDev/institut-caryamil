@@ -58,8 +58,8 @@
                     {% for photo in recent_photos %}
                     <div class="col">
                         <a href="{{ photo.image.url }}" target="_blank">
-                            <img src="{{ photo.image.url }}" class="img-fluid rounded" 
-                                 alt="Photo" style="height: 120px; width: 100%; object-fit: cover;">
+                            <img src="{{ photo.image.url }}" class="img-fluid rounded" alt="Photo"
+                                style="height: 120px; width: 100%; object-fit: cover;">
                         </a>
                     </div>
                     {% endfor %}
@@ -182,9 +182,8 @@
                     {% for photo in photos %}
                     <div class="col">
                         <a href="{{ photo.image.url }}" target="_blank">
-                            <img src="{{ photo.image.url }}" alt="Photo" 
-                                 class="img-fluid rounded" 
-                                 style="height: 100px; width: 100%; object-fit: cover;">
+                            <img src="{{ photo.image.url }}" alt="Photo" class="img-fluid rounded"
+                                style="height: 100px; width: 100%; object-fit: cover;">
                         </a>
                     </div>
                     {% endfor %}
@@ -320,63 +319,6 @@
                         <i class="bi bi-tools"></i> Administration création
                     </a>
                 </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="row g-4">
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header bg-success text-white">
-                <h5 class="mb-0"><i class="bi bi-images"></i> Dernières photos</h5>
-            </div>
-            <div class="card-body">
-                {% if recent_photos_global %}
-                <div class="row row-cols-3 g-2">
-                    {% for photo in recent_photos_global %}
-                    <div class="col">
-                        <a href="{{ photo.image.url }}" target="_blank">
-                            <img src="{{ photo.image.url }}" alt="Photo" 
-                                 class="img-fluid rounded" 
-                                 style="height: 100px; width: 100%; object-fit: cover;">
-                            <small class="d-block mt-1 text-muted">{{ photo.message.author.username }}</small>
-                        </a>
-                    </div>
-                    {% endfor %}
-                </div>
-                {% else %}
-                <p class="text-muted mb-0">Aucune photo.</p>
-                {% endif %}
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-header bg-info text-white">
-                <h5 class="mb-0"><i class="bi bi-chat-dots"></i> Dernières discussions</h5>
-            </div>
-            <div class="card-body">
-                {% if recent_discussions_global %}
-                <div class="list-group">
-                    {% for discussion in recent_discussions_global %}
-                    <a href="{% url 'school:discussion_detail' discussion.pk %}"
-                        class="list-group-item list-group-item-action">
-                        <div class="d-flex w-100 justify-content-between">
-                            <h6 class="mb-1">{{ discussion.title }}</h6>
-                            <small>{{ discussion.updated_at|date:"d/m/Y" }}</small>
-                        </div>
-                        <small class="text-muted">
-                            Créée par: {{ discussion.created_by.username }}
-                            {% if discussion.student %} — Élève: {{ discussion.student.full_name }}{% endif %}
-                        </small>
-                    </a>
-                    {% endfor %}
-                </div>
-                {% else %}
-                <p class="text-muted mb-0">Aucune discussion.</p>
-                {% endif %}
             </div>
         </div>
     </div>

@@ -1,146 +1,363 @@
 {% extends 'school/base.html' %}
 
-{% block title %}Administration création - {{ block.super }}{% endblock %}
+{% block title %}Administration - {{ block.super }}{% endblock %}
 
 {% block content %}
 <div class="row mb-4">
     <div class="col">
-        <h2><i class="bi bi-tools"></i> Administration création</h2>
+        <h2><i class="bi bi-tools"></i> Panneau d'Administration</h2>
         <p class="text-muted">
-            Cette page permet à l'administrateur de créer rapidement des comptes enseignants/parents,
-            des classes et des élèves sans passer par l'interface d'administration Django.
+            Gérez tous les utilisateurs, classes et élèves de votre plateforme.
         </p>
     </div>
 </div>
 
-<div class="row g-4">
-    <div class="col-md-4">
-        <div class="card">
-            <div class="card-header bg-primary text-white">
-                <h5 class="mb-0"><i class="bi bi-person-plus"></i> Nouvel utilisateur</h5>
+<!-- Onglets de navigation -->
+<ul class="nav nav-tabs mb-4" id="adminTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="users-tab" data-bs-toggle="tab" data-bs-target="#users" type="button"
+            role="tab">
+            <i class="bi bi-people"></i> Utilisateurs ({{ users.count }})
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="classes-tab" data-bs-toggle="tab" data-bs-target="#classes" type="button"
+            role="tab">
+            <i class="bi bi-building"></i> Classes ({{ classes.count }})
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="students-tab" data-bs-toggle="tab" data-bs-target="#students" type="button"
+            role="tab">
+            <i class="bi bi-person-lines-fill"></i> Élèves ({{ students.count }})
+        </button>
+    </li>
+</ul>
+
+<!-- Contenu des onglets -->
+<div class="tab-content" id="adminTabsContent">
+
+    <!-- ========== ONGLET UTILISATEURS ========== -->
+    <div class="tab-pane fade show active" id="users" role="tabpanel">
+        <div class="row g-4">
+            <!-- Formulaire de création -->
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="bi bi-person-plus"></i> Nouvel utilisateur</h5>
+                    </div>
+                    <div class="card-body">
+                        <form method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="form_type" value="user">
+                            {{ user_form.non_field_errors }}
+                            <div class="mb-3">
+                                <label class="form-label">Nom d'utilisateur</label>
+                                {{ user_form.username }}
+                                {{ user_form.username.errors }}
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Prénom</label>
+                                {{ user_form.first_name }}
+                                {{ user_form.first_name.errors }}
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Nom</label>
+                                {{ user_form.last_name }}
+                                {{ user_form.last_name.errors }}
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Email</label>
+                                {{ user_form.email }}
+                                {{ user_form.email.errors }}
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Type de compte</label>
+                                {{ user_form.role }}
+                                {{ user_form.role.errors }}
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Mot de passe</label>
+                                {{ user_form.password1 }}
+                                {{ user_form.password1.errors }}
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Confirmation</label>
+                                {{ user_form.password2 }}
+                                {{ user_form.password2.errors }}
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="bi bi-check-circle"></i> Créer l'utilisateur
+                            </button>
+                        </form>
+                    </div>
+                </div>
             </div>
-            <div class="card-body">
-                <form method="post">
-                    {% csrf_token %}
-                    <input type="hidden" name="form_type" value="user">
-                    {{ user_form.non_field_errors }}
-                    <div class="mb-3">
-                        <label class="form-label">Nom d'utilisateur</label>
-                        {{ user_form.username }}
-                        {{ user_form.username.errors }}
+
+            <!-- Liste des utilisateurs -->
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="bi bi-list"></i> Liste des utilisateurs</h5>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">Prénom</label>
-                        {{ user_form.first_name }}
-                        {{ user_form.first_name.errors }}
+                    <div class="card-body">
+                        {% if users %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Nom d'utilisateur</th>
+                                        <th>Nom complet</th>
+                                        <th>Email</th>
+                                        <th>Rôle</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for user in users %}
+                                    <tr>
+                                        <td>{{ user.username }}</td>
+                                        <td>{{ user.get_full_name|default:"—" }}</td>
+                                        <td>{{ user.email|default:"—" }}</td>
+                                        <td>
+                                            {% if user.profile.role == 'teacher' %}
+                                            <span class="badge bg-success">Enseignant</span>
+                                            {% else %}
+                                            <span class="badge bg-info">Parent</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <a href="{% url 'school:admin_user_edit' user.id %}"
+                                                class="btn btn-sm btn-warning" title="Modifier">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <a href="{% url 'school:admin_user_delete' user.id %}"
+                                                class="btn btn-sm btn-danger" title="Supprimer">
+                                                <i class="bi bi-trash"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <p class="text-muted">Aucun utilisateur enregistré.</p>
+                        {% endif %}
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">Nom</label>
-                        {{ user_form.last_name }}
-                        {{ user_form.last_name.errors }}
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Email</label>
-                        {{ user_form.email }}
-                        {{ user_form.email.errors }}
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Type de compte</label>
-                        {{ user_form.role }}
-                        {{ user_form.role.errors }}
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Mot de passe</label>
-                        {{ user_form.password1 }}
-                        {{ user_form.password1.errors }}
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Confirmation du mot de passe</label>
-                        {{ user_form.password2 }}
-                        {{ user_form.password2.errors }}
-                    </div>
-                    <button type="submit" class="btn btn-primary w-100">
-                        <i class="bi bi-check-circle"></i> Créer l'utilisateur
-                    </button>
-                </form>
+                </div>
             </div>
         </div>
     </div>
 
-    <div class="col-md-4">
-        <div class="card">
-            <div class="card-header bg-success text-white">
-                <h5 class="mb-0"><i class="bi bi-people-fill"></i> Nouvelle classe</h5>
+    <!-- ========== ONGLET CLASSES ========== -->
+    <div class="tab-pane fade" id="classes" role="tabpanel">
+        <div class="row g-4">
+            <!-- Formulaire de création -->
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0"><i class="bi bi-building"></i> Nouvelle classe</h5>
+                    </div>
+                    <div class="card-body">
+                        <form method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="form_type" value="class">
+                            {{ class_form.non_field_errors }}
+                            <div class="mb-3">
+                                <label class="form-label">Nom de la classe</label>
+                                {{ class_form.name }}
+                                {{ class_form.name.errors }}
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Niveau</label>
+                                {{ class_form.grade }}
+                                {{ class_form.grade.errors }}
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Enseignant</label>
+                                {{ class_form.teacher }}
+                                {{ class_form.teacher.errors }}
+                            </div>
+                            <button type="submit" class="btn btn-success w-100">
+                                <i class="bi bi-check-circle"></i> Créer la classe
+                            </button>
+                        </form>
+                    </div>
+                </div>
             </div>
-            <div class="card-body">
-                <form method="post">
-                    {% csrf_token %}
-                    <input type="hidden" name="form_type" value="class">
-                    {{ class_form.non_field_errors }}
-                    <div class="mb-3">
-                        <label class="form-label">Nom de la classe</label>
-                        {{ class_form.name }}
-                        {{ class_form.name.errors }}
+
+            <!-- Liste des classes -->
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="bi bi-list"></i> Liste des classes</h5>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">Niveau</label>
-                        {{ class_form.grade }}
-                        {{ class_form.grade.errors }}
+                    <div class="card-body">
+                        {% if classes %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Nom</th>
+                                        <th>Niveau</th>
+                                        <th>Enseignant</th>
+                                        <th>Élèves</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for class in classes %}
+                                    <tr>
+                                        <td>{{ class.name }}</td>
+                                        <td>{{ class.grade }}</td>
+                                        <td>
+                                            {% if class.teacher %}
+                                            {{ class.teacher.get_full_name|default:class.teacher.username }}
+                                            {% else %}
+                                            <span class="text-muted">Non assigné</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-secondary">{{ class.students.count }}</span>
+                                        </td>
+                                        <td>
+                                            <a href="{% url 'school:admin_class_edit' class.id %}"
+                                                class="btn btn-sm btn-warning" title="Modifier">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <a href="{% url 'school:admin_class_delete' class.id %}"
+                                                class="btn btn-sm btn-danger" title="Supprimer">
+                                                <i class="bi bi-trash"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <p class="text-muted">Aucune classe enregistrée.</p>
+                        {% endif %}
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">Enseignant</label>
-                        {{ class_form.teacher }}
-                        {{ class_form.teacher.errors }}
-                    </div>
-                    <button type="submit" class="btn btn-success w-100">
-                        <i class="bi bi-check-circle"></i> Créer la classe
-                    </button>
-                </form>
+                </div>
             </div>
         </div>
     </div>
 
-    <div class="col-md-4">
-        <div class="card">
-            <div class="card-header bg-info text-white">
-                <h5 class="mb-0"><i class="bi bi-person-lines-fill"></i> Nouvel élève</h5>
+    <!-- ========== ONGLET ÉLÈVES ========== -->
+    <div class="tab-pane fade" id="students" role="tabpanel">
+        <div class="row g-4">
+            <!-- Formulaire de création -->
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0"><i class="bi bi-person-lines-fill"></i> Nouvel élève</h5>
+                    </div>
+                    <div class="card-body">
+                        <form method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="form_type" value="student">
+                            {{ student_form.non_field_errors }}
+                            <div class="mb-3">
+                                <label class="form-label">Prénom</label>
+                                {{ student_form.first_name }}
+                                {{ student_form.first_name.errors }}
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Nom</label>
+                                {{ student_form.last_name }}
+                                {{ student_form.last_name.errors }}
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Date de naissance</label>
+                                {{ student_form.date_of_birth }}
+                                {{ student_form.date_of_birth.errors }}
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Classe</label>
+                                {{ student_form.class_student }}
+                                {{ student_form.class_student.errors }}
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Parents</label>
+                                {{ student_form.parents }}
+                                {{ student_form.parents.errors }}
+                                <small class="form-text text-muted">Maintenez Ctrl (ou Cmd) pour sélectionner plusieurs
+                                    parents.</small>
+                            </div>
+                            <button type="submit" class="btn btn-info w-100 text-white">
+                                <i class="bi bi-check-circle"></i> Créer l'élève
+                            </button>
+                        </form>
+                    </div>
+                </div>
             </div>
-            <div class="card-body">
-                <form method="post">
-                    {% csrf_token %}
-                    <input type="hidden" name="form_type" value="student">
-                    {{ student_form.non_field_errors }}
-                    <div class="mb-3">
-                        <label class="form-label">Prénom</label>
-                        {{ student_form.first_name }}
-                        {{ student_form.first_name.errors }}
+
+            <!-- Liste des élèves -->
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="bi bi-list"></i> Liste des élèves</h5>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">Nom</label>
-                        {{ student_form.last_name }}
-                        {{ student_form.last_name.errors }}
+                    <div class="card-body">
+                        {% if students %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Nom complet</th>
+                                        <th>Date de naissance</th>
+                                        <th>Classe</th>
+                                        <th>Parents</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for student in students %}
+                                    <tr>
+                                        <td>{{ student.full_name }}</td>
+                                        <td>{{ student.date_of_birth|date:"d/m/Y"|default:"—" }}</td>
+                                        <td>
+                                            {% if student.class_student %}
+                                            {{ student.class_student.name }}
+                                            {% else %}
+                                            <span class="text-muted">Non assigné</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if student.parents.all %}
+                                            <span class="badge bg-secondary">{{ student.parents.count }}</span>
+                                            {% for parent in student.parents.all %}
+                                            <small class="d-block">{{ parent.get_full_name|default:parent.username }}</small>
+                                            {% endfor %}
+                                            {% else %}
+                                            <span class="text-muted">Aucun</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <a href="{% url 'school:admin_student_edit' student.id %}"
+                                                class="btn btn-sm btn-warning" title="Modifier">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <a href="{% url 'school:admin_student_delete' student.id %}"
+                                                class="btn btn-sm btn-danger" title="Supprimer">
+                                                <i class="bi bi-trash"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <p class="text-muted">Aucun élève enregistré.</p>
+                        {% endif %}
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">Date de naissance</label>
-                        {{ student_form.date_of_birth }}
-                        {{ student_form.date_of_birth.errors }}
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Classe</label>
-                        {{ student_form.class_student }}
-                        {{ student_form.class_student.errors }}
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Parents</label>
-                        {{ student_form.parents }}
-                        {{ student_form.parents.errors }}
-                    </div>
-                    <button type="submit" class="btn btn-info w-100 text-white">
-                        <i class="bi bi-check-circle"></i> Créer l'élève
-                    </button>
-                </form>
+                </div>
             </div>
         </div>
     </div>
+
 </div>
 {% endblock %}

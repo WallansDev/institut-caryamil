@@ -60,20 +60,27 @@ class AdminUserCreationForm(forms.ModelForm):
     """
     role = forms.ChoiceField(
         choices=Profile.ROLE_CHOICES,
-        label='Type de compte'
+        label='Type de compte',
+        widget=forms.Select(attrs={'class': 'form-control'})
     )
     password1 = forms.CharField(
         label='Mot de passe',
-        widget=forms.PasswordInput
+        widget=forms.PasswordInput(attrs={'class': 'form-control'})
     )
     password2 = forms.CharField(
         label='Confirmation du mot de passe',
-        widget=forms.PasswordInput
+        widget=forms.PasswordInput(attrs={'class': 'form-control'})
     )
 
     class Meta:
         model = User
         fields = ['username', 'first_name', 'last_name', 'email']
+        widgets = {
+            'username': forms.TextInput(attrs={'class': 'form-control'}),
+            'first_name': forms.TextInput(attrs={'class': 'form-control'}),
+            'last_name': forms.TextInput(attrs={'class': 'form-control'}),
+            'email': forms.EmailInput(attrs={'class': 'form-control'}),
+        }
 
     def clean(self):
         cleaned_data = super().clean()
@@ -135,3 +142,65 @@ class AdminStudentForm(forms.ModelForm):
         # Limiter les parents aux utilisateurs ayant un profil "parent"
         self.fields['parents'].queryset = User.objects.filter(profile__role='parent')
 
+
+class AdminUserEditForm(forms.ModelForm):
+    """
+    Formulaire d'administration pour éditer un utilisateur existant.
+    Le mot de passe est optionnel (uniquement si on veut le changer).
+    """
+    role = forms.ChoiceField(
+        choices=Profile.ROLE_CHOICES,
+        label='Type de compte',
+        widget=forms.Select(attrs={'class': 'form-control'})
+    )
+    password1 = forms.CharField(
+        label='Nouveau mot de passe (laisser vide pour ne pas changer)',
+        widget=forms.PasswordInput(attrs={'class': 'form-control'}),
+        required=False
+    )
+    password2 = forms.CharField(
+        label='Confirmation du mot de passe',
+        widget=forms.PasswordInput(attrs={'class': 'form-control'}),
+        required=False
+    )
+
+    class Meta:
+        model = User
+        fields = ['username', 'first_name', 'last_name', 'email']
+        widgets = {
+            'username': forms.TextInput(attrs={'class': 'form-control'}),
+            'first_name': forms.TextInput(attrs={'class': 'form-control'}),
+            'last_name': forms.TextInput(attrs={'class': 'form-control'}),
+            'email': forms.EmailInput(attrs={'class': 'form-control'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Pré-remplir le rôle si l'utilisateur a un profil
+        if self.instance and hasattr(self.instance, 'profile'):
+            self.fields['role'].initial = self.instance.profile.role
+
+    def clean(self):
+        cleaned_data = super().clean()
+        password1 = cleaned_data.get('password1')
+        password2 = cleaned_data.get('password2')
+        if password1 or password2:
+            if password1 != password2:
+                self.add_error('password2', 'Les mots de passe ne correspondent pas.')
+        return cleaned_data
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        password = self.cleaned_data.get('password1')
+        
+        # Changer le mot de passe uniquement s'il a été fourni
+        if password:
+            user.set_password(password)
+        
+        if commit:
+            user.save()
+            # Mettre à jour ou créer le profil
+            profile, created = Profile.objects.get_or_create(user=user)
+            profile.role = self.cleaned_data['role']
+            profile.save()
+        return user
