@@ -32,7 +32,6 @@ class MessageForm(forms.ModelForm):
                 'class': 'form-control',
                 'rows': 2,
                 'placeholder': 'Votre message (optionnel)...',
-                # 'image': forms.FileInput(attrs={'class': 'form-control'})
             }),
         }
 

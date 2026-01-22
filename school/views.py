@@ -118,7 +118,6 @@ def dashboard(request):
     return render(request, 'school/dashboard.html', context)
 
 
-
 @login_required
 def user_media_gallery(request):
     user = request.user
@@ -157,7 +156,6 @@ def user_media_gallery(request):
     return render(request, 'school/photo_list.html', {
         'page_obj': page_obj,
     })
-
 
 
 @login_required
@@ -322,8 +320,6 @@ def channel_detail(request, pk):
 
             messages.success(request, 'Message envoyé!')
             return redirect('school:channel_detail', pk=pk)
-        else:
-            print("ERREUR FORMULAIRE :", form.errors)
     else:
         form = MessageForm()
 
