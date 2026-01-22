@@ -7,9 +7,6 @@ app_name = 'school'
 
 urlpatterns = [
     path('', views.dashboard, name='dashboard'),
-    path('login/', views.CustomLoginView.as_view(), name='login'),
-    path('logout/', views.logout_view, name='logout'),
-    path('profile-setup/', views.profile_setup, name='profile_setup'),
     path('admin-panel/', views.admin_panel, name='admin_panel'),
     
     # Administration - Utilisateurs

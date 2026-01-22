@@ -1,7 +1,5 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth import login, authenticate, logout
-from django.contrib.auth.views import LoginView
 from django.contrib import messages
 from django.db.models import Q
 from django.http import JsonResponse
@@ -28,7 +26,7 @@ def dashboard(request):
     # Les admins n'ont pas besoin de profil initialisé
     if not user_profile and not request.user.is_superuser:
         messages.warning(request, 'Votre profil doit être configuré.')
-        return redirect('school:profile_setup')
+        return redirect('accounts:profile_setup')
     
     context = {}
 
@@ -170,7 +168,7 @@ def discussion_list(request):
     # Les admins n'ont pas besoin de profil initialisé
     if not user_profile and not request.user.is_superuser:
         messages.warning(request, 'Votre profil doit être configuré.')
-        return redirect('school:profile_setup')
+        return redirect('accounts:profile_setup')
     
     is_teacher = request.user.is_superuser or (user_profile and user_profile.role == 'teacher')
     is_parent = user_profile and user_profile.role == 'parent'
@@ -264,7 +262,7 @@ def channel_list(request):
    
     if not user_profile and not request.user.is_superuser:
         messages.warning(request, 'Votre profil doit être configuré.')
-        return redirect('school:profile_setup')
+        return redirect('accounts:profile_setup')
     
     is_teacher = request.user.is_superuser or (user_profile and user_profile.role == 'teacher')
     is_parent = user_profile and user_profile.role == 'parent'
@@ -303,7 +301,7 @@ def channel_detail(request, pk):
     
     if not user_profile and not request.user.is_superuser:
         messages.warning(request, 'Votre profil doit être configuré.')
-        return redirect('school:profile_setup')
+        return redirect('accounts:profile_setup')
     
     if not (is_main_teacher or is_guest_teacher or is_parent or user.is_superuser):
         messages.error(request, "Vous n'avez pas accès à ce canal.")
@@ -409,36 +407,6 @@ def get_students_for_class(request):
 
 
 @login_required
-def profile_setup(request):
-    """
-    Configuration / affichage du profil utilisateur.
-
-    Les utilisateurs ne peuvent plus créer ou modifier eux-mêmes leur type
-    (parent / enseignant). Seul l'administrateur crée les comptes et assigne
-    le rôle depuis l'interface d'administration.
-    """
-    profile = getattr(request.user, 'profile', None)
-
-    if not profile:
-        messages.warning(
-            request,
-            "Votre profil n'est pas encore configuré. "
-            "Veuillez contacter l'administrateur pour qu'il crée votre compte parent/enseignant."
-        )
-        return render(request, 'school/profile_setup.html', {'profile': None})
-
-    if request.method == 'POST':
-        messages.error(
-            request,
-            "Vous ne pouvez pas modifier votre type de compte. "
-            "Seul l'administrateur peut le faire."
-        )
-        return redirect('school:profile_setup')
-
-    return render(request, 'school/profile_setup.html', {'profile': profile})
-
-
-@login_required
 def admin_panel(request):
     """
     Interface d'administration interne (simplifiée) pour le superutilisateur :
@@ -494,25 +462,6 @@ def admin_panel(request):
             'students': students,
         },
     )
-
-
-class CustomLoginView(LoginView):
-    """Vue de connexion personnalisée"""
-    template_name = 'school/login.html'
-    redirect_authenticated_user = True
-    
-    def form_valid(self, form):
-        """Redirection après connexion réussie"""
-        messages.success(self.request, f'Bienvenue, {form.get_user().get_full_name() or form.get_user().username}!')
-        return super().form_valid(form)
-
-
-@login_required
-def logout_view(request):
-    """Vue de déconnexion"""
-    logout(request)
-    messages.info(request, 'Vous avez été déconnecté avec succès.')
-    return redirect('school:login')
 
 
 # ======= Vues d'administration : Édition et Suppression =======

@@ -159,12 +159,12 @@
                             <li>
                                 <hr class="dropdown-divider">
                             </li>
-                            <li><a class="dropdown-item" href="{% url 'school:logout' %}">Déconnexion</a></li>
+                            <li><a class="dropdown-item" href="{% url 'accounts:logout' %}">Déconnexion</a></li>
                         </ul>
                     </li>
                     {% else %}
                     <li class="nav-item">
-                        <a class="nav-link" href="{% url 'school:login' %}">Connexion</a>
+                        <a class="nav-link" href="{% url 'accounts:login' %}">Connexion</a>
                     </li>
                     {% endif %}
                 </ul>
